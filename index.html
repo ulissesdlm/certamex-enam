@@ -292,6 +292,7 @@ footer{max-width:1200px;margin:0 auto;padding:22px 28px 40px;font-size:12px;colo
 .folha-topo h2.tt{text-transform:none;font-size:clamp(20px,4.6vw,26px);line-height:1.2}.tt-tema{text-transform:uppercase}.folha-topo .tt-res{font-weight:700;color:#FFD2B0}.peca .leg .t .tt-res{text-transform:none;font-weight:700;color:var(--muted)}.tt-ed{border:0;padding:8px 0 0;margin-top:6px}.tt-ed summary{font-size:11px;letter-spacing:.1em;color:rgba(255,255,255,.75)}.tt-ed p{font-size:13px;line-height:1.5;opacity:.85;margin:6px 0 0}
 .mm-res{font-size:11px;font-weight:700;color:#FFD2B0;margin-top:4px;line-height:1.25}.hero .hitem .ht{font-size:clamp(20px,3.2vw,28px)}
 .sem-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-8px 0 12px}.sem-nav span{font:900 13px var(--font);color:var(--navy);letter-spacing:.04em}.ag-dia .it[data-abrir],.ag-dia .it[data-sim]{cursor:pointer}.ag-dia .it[data-abrir]:hover{text-decoration:underline}.ag-lista .lk b{text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px}
+.reg-it{border-top:1px solid var(--line);padding:14px 0 6px}.reg-cab{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;margin-bottom:8px}.reg-cab .muted{font-size:13px}
 </style>
 </head>
 <body>
@@ -318,6 +319,7 @@ footer{max-width:1200px;margin:0 auto;padding:22px 28px 40px;font-size:12px;colo
 <section id="materiais"></section>
 
 <section id="registro">
+<div class="card" id="regAuto" hidden></div>
 <div class="card">
 <h2>Registrar sessão de estudo</h2>
 <div class="form">
@@ -1124,6 +1126,57 @@ function mapasDoDia(hj){var st=fmLe(MMK),vis={},l=[];
   var fav=[];Object.keys(st.f).forEach(function(tid){if(vis[tid]||st.d[tid])return;S.materias.forEach(function(m){var tp=topPor(m,tid);if(tp&&iaLe(tid,"material"))fav.push({m:m,tp:tp})})});
   return{hoje:l,fav:fav}}
 function pecaMapa(x,selo){var st=fmLe(MMK);return peca(x.m,x.tp,st.f[x.tp.id]?"★ "+selo:selo,"novo","","Abrir o mapa mental").replace('<button class="peca"','<button class="peca" data-aba-ini="mapa"')}
+/* ---------- Registro automático: tempo do pomodoro e questões do quiz ---------- */
+var QLK=KEY+".qzlog",REGP=[];
+function qlLe(){try{return JSON.parse(localStorage.getItem(QLK)||"[]")||[]}catch(e){return[]}}
+function qlSalva(l){try{localStorage.setItem(QLK,JSON.stringify(l.slice(-3000)))}catch(e){}}
+function qlPoe(mid,tid,ok){var l=qlLe();l.push({d:hoje(),m:mid,t:tid,ok:ok?1:0,r:0});qlSalva(l)}
+function regTit(t){return typeof titTxt==="function"?titTxt(t):(t.num?t.num+". ":"")+termo(t.texto)}
+function regPend(){P=P||pLe();var g={},ordem=[];
+  function G(mid){if(!g[mid]){g[mid]={mid:mid,min:0,q:0,ac:0,tops:{},chaves:[]};ordem.push(mid)}return g[mid]}
+  Object.keys(P.acum||{}).forEach(function(k){var v=+P.acum[k]||0;if(v<=0)return;var mid=k.split("|")[0];if(mid&&!matPor(mid))mid="";var x=G(mid);x.min+=v;x.chaves.push(k)});
+  qlLe().forEach(function(e){if(e.r||!matPor(e.m))return;var x=G(e.m);x.q++;if(e.ok)x.ac++;x.tops[e.t]=(x.tops[e.t]||0)+1});
+  return ordem.map(function(k){return g[k]})}
+function regOpcoes(x){var m=matPor(x.mid);if(!m)return[];var hj=hoje(),ops=[],vistos={};
+  agTudo(hj).forEach(function(a){if(a.feito||a.virt==="sim"||a.mat!==m.id)return;var t0=a.top||(agAlvo(a).split("|")[1]||""),tp=t0&&topPor(m,t0);
+    if(a.virt==="rev")ops.push({v:"rev|"+a.sid+"|"+a.ri+"|"+(a.top||""),t:"Revisão "+(a.ri+1)+"ª · "+(tp?regTit(tp):(a.assunto||m.nome)),top:a.top||""});
+    else if(tp){ops.push({v:"ag|"+a.id+"|"+tp.id,t:(a.tipo==="questoes"?"Questões":"Estudo")+" da agenda · "+regTit(tp),top:tp.id});vistos[tp.id]=1}});
+  m.topicos.forEach(function(tp){ops.push({v:"top|"+tp.id,t:"Estudo · "+regTit(tp),top:tp.id})});
+  var melhor=Object.keys(x.tops).sort(function(a,b){return x.tops[b]-x.tops[a]})[0],sel=0;
+  if(melhor){for(var i=0;i<ops.length;i++)if(ops[i].top===melhor){sel=i;break}}
+  ops.forEach(function(o,i){o.sel=i===sel});return ops}
+function regAuto(){var el=$("regAuto");if(!el)return;REGP=regPend();P=P||pLe();
+  var rodando=P.rodando&&P.fase==="foco";
+  if(!REGP.length){el.hidden=!rodando;el.innerHTML=rodando?'<h2>Registro automático</h2><p class="muted" style="margin:0">Tem um pomodoro rodando. O tempo dele aparece aqui quando ele terminar ou quando você encerrar.</p>':"";return}
+  el.hidden=false;
+  var h='<h2>Para registrar</h2><p class="muted">O tempo vem do pomodoro e as questões vêm do quiz. Confira o que você estudou e os acertos, e toque em Confirmar.'+(rodando?" O pomodoro que está rodando entra quando terminar.":"")+'</p>';
+  REGP.forEach(function(x,i){var m=matPor(x.mid),ops=regOpcoes(x);
+    h+='<div class="reg-it"><div class="reg-cab"><b>'+(m?esc(m.nome):"Pomodoro sem matéria")+'</b><span class="muted">'+(x.min?hm(x.min)+" no pomodoro":"sem tempo de pomodoro")+(x.q?" · "+x.q+(x.q===1?" questão":" questões")+" no quiz, "+x.ac+(x.ac===1?" certa":" certas"):"")+'</span></div><div class="form">'+
+      (m?'':'<div><label for="rgMat-'+i+'">Matéria</label><select id="rgMat-'+i+'" data-rgmat="'+i+'"><option value="">Escolha</option>'+S.materias.map(function(mm){return'<option value="'+mm.id+'">'+esc(mm.nome)+'</option>'}).join("")+'</select></div>')+
+      '<div style="grid-column:span 2"><label for="rgO-'+i+'">O que foi</label><select id="rgO-'+i+'" style="width:100%">'+(ops.length?ops.map(function(o){return'<option value="'+esc(o.v)+'"'+(o.sel?" selected":"")+'>'+esc(o.t)+'</option>'}).join(""):'<option value="">Escolha a matéria</option>')+'</select></div>'+
+      '<div><label for="rgM-'+i+'">Minutos</label><input type="number" min="0" id="rgM-'+i+'" value="'+x.min+'"></div>'+
+      '<div><label for="rgQ-'+i+'">Questões</label><input type="number" min="0" id="rgQ-'+i+'" value="'+(x.q||"")+'" placeholder="0"></div>'+
+      '<div><label for="rgA-'+i+'">Acertos</label><input type="number" min="0" id="rgA-'+i+'" value="'+(x.q?x.ac:"")+'" placeholder="'+(x.q?"":"digite")+'"></div>'+
+      '<div class="row"><button class="b p" data-regok="'+i+'">Confirmar</button><button class="b s" data-regdesc="'+i+'">Descartar</button></div></div></div>'});
+  el.innerHTML=h+'<p class="muted" style="font-size:12px;margin:10px 0 0">Fez questões fora do site? Some nos campos Questões e Acertos antes de confirmar.</p>'}
+function regLimpa(x,mid){P=P||pLe();x.chaves.forEach(function(k){delete P.acum[k]});pSalva();var l=qlLe();l.forEach(function(e){if(!e.r&&e.m===x.mid&&x.mid)e.r=1});qlSalva(l)}
+document.addEventListener("change",function(ev){var t=ev.target;if(!t||!t.getAttribute)return;var i=t.getAttribute("data-rgmat");if(i==null)return;var x=REGP[+i];if(!x)return;var y={mid:t.value,tops:{}},ops=regOpcoes(y),s=$("rgO-"+i);if(s)s.innerHTML=ops.length?ops.map(function(o){return'<option value="'+esc(o.v)+'"'+(o.sel?" selected":"")+'>'+esc(o.t)+'</option>'}).join(""):'<option value="">Escolha a matéria</option>'});
+document.addEventListener("click",function(ev){var b=ev.target&&ev.target.closest&&ev.target.closest("[data-regok],[data-regdesc]");if(!b)return;
+  var i=+(b.getAttribute("data-regok")||b.getAttribute("data-regdesc")),x=REGP[i];if(!x)return;
+  if(b.hasAttribute("data-regdesc")){if(!confirm("Descartar este tempo e estas questões sem registrar?"))return;regLimpa(x);tudo();toast("Descartado.");return}
+  var mid=x.mid||($("rgMat-"+i)&&$("rgMat-"+i).value),m=matPor(mid);if(!m){toast("Escolha a matéria.");return}
+  var op=($("rgO-"+i).value||"").split("|"),min=+$("rgM-"+i).value||0,q=+$("rgQ-"+i).value||0,ac=+$("rgA-"+i).value||0;
+  if(!op[0]){toast("Escolha o que foi estudado.");return}
+  if(ac>q){toast("Acertos não podem passar do número de questões.");return}
+  if(!min&&!q){toast("Não há tempo nem questões para registrar.");return}
+  var hj=hoje(),tid=op[0]==="rev"?op[3]:op[0]==="ag"?op[2]:op[1],tp=tid&&topPor(m,tid),msg;
+  if(op[0]==="rev"){var s0=S.sessoes.filter(function(s){return s.id===op[1]})[0];if(s0)s0.rev[+op[2]]=true;
+    S.sessoes.push({id:uid(),data:hj,mat:m.id,top:tp?tp.id:"",assunto:tp?tp.texto:"",min:min,q:q,ac:ac,rev:[true,true,true],tipo:"revisao",criado:Date.now()});msg="Revisão registrada."}
+  else{S.sessoes.push({id:uid(),data:hj,mat:m.id,top:tp?tp.id:"",assunto:tp?tp.texto:"",min:min,q:q,ac:ac,rev:[false,false,false],criado:Date.now()});
+    if(op[0]==="ag"){var a=(S.agenda||[]).filter(function(z){return z.id===op[1]})[0];if(a)a.feito=true}
+    msg="Sessão registrada. 1ª revisão em "+br(addDias(hj,S.config.revs[0]))+"."}
+  regLimpa(x);salvar();tudo();toast(msg)});
+document.addEventListener("click",function(ev){var b=ev.target&&ev.target.closest&&ev.target.closest("[data-pomo-reg]");if(!b)return;ev.stopPropagation();ev.preventDefault();var pp=$("pPainel");if(pp)pp.hidden=true;if(typeof fechar==="function")fechar();ir("registro")},true);
 /* ---------- Janela do assunto ---------- */
 var J=null,QZ=null,VOZ={partes:[],i:0,ativo:false};
 var ABAS=[["material","Material"],["quiz","Quiz"],["flash","Flashcards"],["mapa","Mapa mental"],["aula","Aula em áudio"]];
@@ -1404,6 +1457,7 @@ function voz(acao){
 function opcMat(sel){$("rMat").innerHTML=S.materias.map(function(m){return'<option value="'+m.id+'"'+(m.id===sel?" selected":"")+'>'+esc(m.nome)+'</option>'}).join("")}
 function opcTop(sel){var m=matPor($("rMat").value);$("rTop").innerHTML=(m?m.topicos:[]).map(function(t){return'<option value="'+t.id+'"'+(t.id===sel?" selected":"")+'>'+esc(titTxt(t))+'</option>'}).join("")}
 function rRegistro(){
+  regAuto();
   if(!$("rData").value)$("rData").value=hoje();
   var mSel=$("rMat").value,tSel=$("rTop").value;opcMat(mSel);opcTop(tSel);
   var ss=S.sessoes.slice().sort(function(a,b){return a.data<b.data?1:-1});
@@ -1411,7 +1465,7 @@ function rRegistro(){
   $("rTabela").innerHTML='<table><tr><th>Data</th><th>Matéria e assunto</th><th>Min</th><th>Acerto</th><th>Revisões</th><th></th></tr>'+ss.map(function(s){
     var m=matPor(s.mat),tp=topPor(m,s.top);
     var revs=[0,1,2].map(function(i){var d=addDias(s.data,S.config.revs[i]);var cls=s.rev[i]?"ok":(d<=hoje()?"bad":"");return'<label style="display:inline-flex;gap:4px;align-items:center;margin:0 8px 4px 0;color:var(--ink)"><input type="checkbox" data-rev="'+s.id+'" data-i="'+i+'"'+(s.rev[i]?" checked":"")+'><span class="tag '+cls+'">'+br(d).slice(0,5)+'</span></label>'}).join("");
-    return'<tr><td>'+br(s.data)+'</td><td><b>'+esc(m?m.nome:"(matéria removida)")+'</b><br><span class="muted">'+esc(tp?titTxt(tp):titTxt({texto:s.assunto||""}))+'</span></td><td>'+(+s.min||0)+'</td><td>'+(s.q?pct(s.ac/s.q)+' <span class="muted">('+s.ac+'/'+s.q+')</span>':"–")+'</td><td>'+revs+'</td><td><button class="b s" data-del="'+s.id+'" title="Apagar sessão">×</button></td></tr>'}).join("")+'</table>';
+    return'<tr><td>'+br(s.data)+'</td><td><b>'+esc(m?m.nome:"(matéria removida)")+'</b>'+(s.tipo==="revisao"?' <span class="tag">revisão</span>':"")+'<br><span class="muted">'+esc(tp?titTxt(tp):titTxt({texto:s.assunto||""}))+'</span></td><td>'+(+s.min||0)+'</td><td>'+(s.q?pct(s.ac/s.q)+' <span class="muted">('+s.ac+'/'+s.q+')</span>':"–")+'</td><td>'+revs+'</td><td><button class="b s" data-del="'+s.id+'" title="Apagar sessão">×</button></td></tr>'}).join("")+'</table>';
 }
 $("rMat").addEventListener("change",function(){opcTop()});
 $("rAdd").addEventListener("click",function(){
@@ -1848,7 +1902,7 @@ document.addEventListener("click",function(e){
   if((el=c("data-gem"))&&J){window.open("https://gemini.google.com/app","_blank","noopener");copiar(PROMPT[el.getAttribute("data-gem")==="quiz"?"reais":el.getAttribute("data-gem")](J.m,J.tp),"Pedido copiado. Cole no Gemini e envie.");return}
   if((el=c("data-qsel"))&&QZ){if(QZ.resp[QZ.i]==null&&!QZ.desc[QZ.i]){v=+el.getAttribute("data-qsel");QZ.sel=v;if(QZ.risc[QZ.i])delete QZ.risc[QZ.i][v];rAba()}return}
   if((el=c("data-qrisc"))&&QZ){v=+el.getAttribute("data-qrisc");var rr=QZ.risc[QZ.i]||(QZ.risc[QZ.i]={});if(rr[v])delete rr[v];else{rr[v]=1;if(QZ.sel===v)QZ.sel=null}rAba();return}
-  if(c("data-qconf")&&QZ){if(QZ.sel!=null&&QZ.resp[QZ.i]==null){QZ.resp[QZ.i]=QZ.sel;QZ.sel=null;qzGuardaResp();rAba()}return}
+  if(c("data-qconf")&&QZ){if(QZ.sel!=null&&QZ.resp[QZ.i]==null){QZ.resp[QZ.i]=QZ.sel;if(!QZ.sim&&J&&J.real)qlPoe(J.m.id,QZ.tid,QZ.sel===QZ.qs[QZ.i].correta);QZ.sel=null;qzGuardaResp();rAba()}return}
   if(c("data-qprox")&&QZ){var eq=qzEstado();if(eq.prox>=0){QZ.i=eq.prox;QZ.sel=null;rAba();var fc=$("folha");if(fc)fc.scrollTop=0}return}
   if((el=c("data-qir"))&&QZ){v=+el.getAttribute("data-qir");if(qzLiberada(v)){QZ.i=v;QZ.sel=null;rAba()}return}
   if((el=c("data-qdesc"))&&QZ){v=+el.getAttribute("data-qdesc");QZ.desc[v]=!QZ.desc[v];if(QZ.desc[v]&&QZ.i===v)QZ.sel=null;qzGuardaDesc();toast(QZ.desc[v]?"Questão descartada. Ela não conta no resultado.":"A questão voltou ao quiz.");rAba();return}
@@ -1873,7 +1927,7 @@ document.addEventListener("click",function(e){
 });
 document.addEventListener("keydown",function(e){if(e.key==="Escape")fechar()});
 document.addEventListener("change",function(e){var t=e.target,v;if(t.tagName==="INPUT"&&t.type==="checkbox"&&(v=t.getAttribute("data-rev"))){var s=S.sessoes.filter(function(x){return x.id===v})[0];if(s){s.rev[+t.getAttribute("data-i")]=t.checked;salvar();tudo()}}});
-function ir(t){Array.prototype.forEach.call(document.querySelectorAll("nav button"),function(b){b.classList.toggle("on",b.getAttribute("data-t")===t)});Array.prototype.forEach.call(document.querySelectorAll("main section"),function(s){s.classList.toggle("on",s.id===t)});window.scrollTo(0,0)}
+function ir(t){if(t==="registro")try{regAuto()}catch(e){}Array.prototype.forEach.call(document.querySelectorAll("nav button"),function(b){b.classList.toggle("on",b.getAttribute("data-t")===t)});Array.prototype.forEach.call(document.querySelectorAll("main section"),function(s){s.classList.toggle("on",s.id===t)});window.scrollTo(0,0)}
 $("tabs").addEventListener("click",function(e){var t=e.target.getAttribute("data-t");if(t)ir(t)});
 function tudo(){
   document.title=(S.edital.nome?S.edital.nome+" · ":"")+"CERTAMEX";
