@@ -291,6 +291,7 @@ footer{max-width:1200px;margin:0 auto;padding:22px 28px 40px;font-size:12px;colo
 }
 .folha-topo h2.tt{text-transform:none;font-size:clamp(20px,4.6vw,26px);line-height:1.2}.tt-tema{text-transform:uppercase}.folha-topo .tt-res{font-weight:700;color:#FFD2B0}.peca .leg .t .tt-res{text-transform:none;font-weight:700;color:var(--muted)}.tt-ed{border:0;padding:8px 0 0;margin-top:6px}.tt-ed summary{font-size:11px;letter-spacing:.1em;color:rgba(255,255,255,.75)}.tt-ed p{font-size:13px;line-height:1.5;opacity:.85;margin:6px 0 0}
 .mm-res{font-size:11px;font-weight:700;color:#FFD2B0;margin-top:4px;line-height:1.25}.hero .hitem .ht{font-size:clamp(20px,3.2vw,28px)}
+.sem-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-8px 0 12px}.sem-nav span{font:900 13px var(--font);color:var(--navy);letter-spacing:.04em}.ag-dia .it[data-abrir],.ag-dia .it[data-sim]{cursor:pointer}.ag-dia .it[data-abrir]:hover{text-decoration:underline}.ag-lista .lk b{text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -678,6 +679,8 @@ function rPainel(){
 
 var HERO_I=0;
 document.addEventListener("click",function(ev){var b=ev.target&&ev.target.closest&&ev.target.closest("[data-hero]");if(!b)return;HERO_I=Math.max(0,HERO_I+(+b.getAttribute("data-hero")));rPainel()});
+var SEM_OFF=0;
+document.addEventListener("click",function(ev){var b=ev.target&&ev.target.closest&&ev.target.closest("[data-semoff]");if(!b)return;var n=+b.getAttribute("data-semoff");SEM_OFF=n?Math.max(-8,Math.min(8,SEM_OFF+n)):0;rPainel()});
 /* ---------- Estudar ---------- */
 var FILTRO="todos",CFILTRO="";
 function rEstudar(){
@@ -1887,7 +1890,7 @@ function agItem(a,curto){
   var t=agTop(a),bt,rot=TIPOS[a.tipo||"estudo"]+(a.virt==="rev"?" "+(a.ri+1)+"ª":"")+' · '+hm(a.min);
   if(a.virt==="sim")bt='<button class="b p" data-sim="'+a.data+'">'+(a.feito?"Ver o resultado":"Abrir o simulado")+'</button>';
   else if(a.virt==="rev")bt=a.feito?"":'<button class="b p" data-abrir="'+a.mat+'|'+(a.top||"")+'|'+a.sid+'|'+a.ri+'">Revisar</button><button class="b" data-rev="'+a.sid+'" data-i="'+a.ri+'">Feito</button>';
-  else bt=(a.feito?"":'<button class="b p" data-pomo-ini="'+a.mat+'|'+(a.tipo==="questoes"?"questoes":"estudo")+'|'+(+a.min||0)+'">Começar</button>')+'<button class="b" data-agok="'+a.id+'">'+(a.feito?"Desfazer":"Feito")+'</button>'+(curto?"":'<button class="b" data-agdel="'+a.id+'" aria-label="Apagar da agenda">Apagar</button>');
+  else bt=(curto?"":'<button class="b p" '+agAlvoAttr(a)+'>Abrir conteúdo</button>')+(a.feito?"":'<button class="b'+(curto?" p":"")+'" data-pomo-ini="'+a.mat+'|'+(a.tipo==="questoes"?"questoes":"estudo")+'|'+(+a.min||0)+'">Começar</button>')+'<button class="b" data-agok="'+a.id+'">'+(a.feito?"Desfazer":"Feito")+'</button>'+(curto?"":'<button class="b" data-agdel="'+a.id+'" aria-label="Apagar da agenda">Apagar</button>');
   return'<li class="'+(a.feito?"ok":"")+'"><span class="h">'+esc(a.hora||"--:--")+'</span><span class="t"><button class="lk" '+agAlvoAttr(a)+' title="Abrir a página do assunto"><b>'+esc(agNomeMat(a))+'</b>'+(t?' · '+esc(t):"")+'</button><br><span class="muted" style="font-size:12px">'+rot+'</span>'+(a.atrasada?' <span class="tag atr">atrasada desde '+br(a.devida).slice(0,5)+'</span>':"")+(a.virt==="rev"&&!a.feito?' <span class="muted" style="font-size:12px">· estudado em '+br(a.estudo).slice(0,5)+'</span>':"")+'</span>'+bt+'</li>';
 }
 /* Revisões do ciclo e simulado semanal entram na agenda sem ser gravados nela */
@@ -1952,7 +1955,7 @@ function rAgenda(){
   var h=planoForm()+'<div class="card"><div class="ag-cab"><button class="b" data-agmes="-1" aria-label="Mês anterior">‹</button><h2>'+MESES[mes-1]+' de '+ano+'</h2><button class="b" data-agmes="1" aria-label="Próximo mês">›</button><button class="b" data-agmes="0">Hoje</button></div>';
   h+='<div class="ag-grade">'+["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map(function(d){return'<div class="dsem">'+d+'</div>'}).join("");
   for(var k=0;k<42;k++){var d=addDias(primeiro,k);if(k===35&&d.slice(0,7)!==AG.mes)break;var l=agTudo(d),tot=l.reduce(function(s,a){return s+(+a.min||0)},0);
-    h+='<button class="ag-dia'+(d.slice(0,7)!==AG.mes?" fora":"")+(d===hj?" hj":"")+(d===AG.dia?" sel":"")+'" data-agdia="'+d+'" aria-label="'+br(d)+(l.length?", "+l.length+" itens":"")+'"><span class="n">'+(+d.slice(8))+'</span>'+l.slice(0,3).map(function(a){return'<span class="it '+(a.tipo||"estudo")+(a.feito?" ok":"")+'">'+esc((a.hora?a.hora+" ":"")+agNomeMat(a))+'</span>'}).join("")+(l.length>3?'<span class="tot">+'+(l.length-3)+'</span>':"")+(tot?'<span class="tot">'+hm(tot)+'</span>':"")+'</button>'}
+    h+='<button class="ag-dia'+(d.slice(0,7)!==AG.mes?" fora":"")+(d===hj?" hj":"")+(d===AG.dia?" sel":"")+'" data-agdia="'+d+'" aria-label="'+br(d)+(l.length?", "+l.length+" itens":"")+'"><span class="n">'+(+d.slice(8))+'</span>'+l.slice(0,3).map(function(a){return'<span class="it '+(a.tipo||"estudo")+(a.feito?" ok":"")+'" role="link" '+agAlvoAttr(a)+' title="'+esc(agNomeMat(a)+(agTop(a)?" · "+agTop(a):""))+'">'+esc((a.hora?a.hora+" ":"")+agNomeMat(a))+'</span>'}).join("")+(l.length>3?'<span class="tot">+'+(l.length-3)+'</span>':"")+(tot?'<span class="tot">'+hm(tot)+'</span>':"")+'</button>'}
   h+='</div></div>';
   var ld=agTudo(AG.dia),wd=["domingo","segunda","terça","quarta","quinta","sexta","sábado"][new Date(+AG.dia.slice(0,4),+AG.dia.slice(5,7)-1,+AG.dia.slice(8)).getDay()];
   h+='<div class="card"><h2>'+wd+', '+br(AG.dia)+'</h2>'+(ld.length?'<ul class="ag-lista">'+ld.map(function(a){return agItem(a)}).join("")+'</ul>':'<p class="muted">Nada programado neste dia.</p>');
@@ -1975,7 +1978,7 @@ document.addEventListener("change",function(e){if(e.target&&e.target.id==="agMat
 document.addEventListener("click",function(e){
   var c=function(at){return e.target.closest?e.target.closest("["+at+"]"):null},el;
   if((el=c("data-agmes"))){var n=+el.getAttribute("data-agmes");if(!n){AG.mes=hoje().slice(0,7);AG.dia=hoje()}else{var p=AG.mes.split("-"),d=new Date(+p[0],+p[1]-1+n,1);AG.mes=d.getFullYear()+"-"+pad(d.getMonth()+1)}rAgenda();return}
-  if((el=c("data-agdia"))){AG.dia=el.getAttribute("data-agdia");if(AG.dia.slice(0,7)!==AG.mes)AG.mes=AG.dia.slice(0,7);rAgenda();return}
+  if((el=c("data-agdia"))&&!c("data-abrir")&&!c("data-sim")){AG.dia=el.getAttribute("data-agdia");if(AG.dia.slice(0,7)!==AG.mes)AG.mes=AG.dia.slice(0,7);rAgenda();return}
   if((el=c("data-agok"))){var a=S.agenda.filter(function(x){return x.id===el.getAttribute("data-agok")})[0];if(a){a.feito=!a.feito;salvar();rAgenda();rPainel()}return}
   if((el=c("data-agdel"))){var id=el.getAttribute("data-agdel"),a2=S.agenda.filter(function(x){return x.id===id})[0];if(!a2)return;
     var irmas=a2.serie?S.agenda.filter(function(x){return x.serie===a2.serie&&x.data>=a2.data&&!x.feito}):[a2];
@@ -2097,13 +2100,13 @@ var DSEM=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
 function dow(d){return new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8)).getDay()}
 function segDa(d){return addDias(d,-((dow(d)+6)%7))}
 function blocoSemana(hj){
-  var ini=segDa(hj),tot=0,feito=0,h='',tem=false;
+  var ini=addDias(segDa(hj),7*SEM_OFF),tot=0,feito=0,h='',tem=false;
   for(var k=0;k<7;k++){var d=addDias(ini,k),l=agTudo(d),t=l.reduce(function(a,x){return a+(+x.min||0)},0);tot+=t;l.forEach(function(x){if(x.feito)feito+=+x.min||0});if(l.length)tem=true;
     h+='<div class="col'+(d===hj?" hj":d<hj?" passou":"")+'"><div class="dh">'+DSEM[dow(d)]+'<b>'+(+d.slice(8))+'</b></div>'+l.map(function(a){var t=agTop(a);return'<button class="it '+(a.tipo||"estudo")+(a.feito?" ok":"")+'" '+agAlvoAttr(a)+' title="'+esc(agNomeMat(a)+(t?" · "+t:""))+'">'+esc((a.hora?a.hora+" ":"")+agNomeMat(a))+'<small>'+TIPOS[a.tipo||"estudo"]+' · '+hm(a.min)+'</small></button>'}).join("")+(t?'<div class="tot">'+hm(t)+'</div>':"")+'</div>'}
   var cab='<div class="row">'+(tem?'<span class="muted" style="font-size:13px">'+hm(tot)+' planejados · '+hm(feito)+' feitos</span>':"")+'<button class="seta" data-ir="agenda">'+(tem?"Abrir a agenda":"Montar o cronograma")+'</button></div>';
-  if(!tem)return'<div class="bloco"><div class="bloco-cab"><h2>Sua semana</h2>'+cab+'</div><div class="card" style="text-align:center"><p style="margin-top:0">Sua semana ainda está vazia.</p><p class="muted">A IA monta o cronograma com você: pergunta quantas horas você tem em cada dia, define as matérias prioritárias do concurso e distribui estudo, questões e revisão até a prova.</p><button class="btn" data-plano-abrir="1">Montar meu cronograma com a IA</button></div></div>';
+  if(!tem&&!SEM_OFF)return'<div class="bloco"><div class="bloco-cab"><h2>Sua semana</h2>'+cab+'</div><div class="card" style="text-align:center"><p style="margin-top:0">Sua semana ainda está vazia.</p><p class="muted">A IA monta o cronograma com você: pergunta quantas horas você tem em cada dia, define as matérias prioritárias do concurso e distribui estudo, questões e revisão até a prova.</p><button class="btn" data-plano-abrir="1">Montar meu cronograma com a IA</button></div></div>';
   var hjl=agTudo(hj).filter(function(a){return!a.feito});
-  return'<div class="bloco"><div class="bloco-cab"><h2>Sua semana</h2>'+cab+'</div><div class="semana">'+h+'</div>'+(hjl.length?'<ul class="ag-lista" style="margin-top:10px">'+hjl.map(function(a){return agItem(a,true)}).join("")+'</ul>':"")+'</div>';
+  return'<div class="bloco"><div class="bloco-cab"><h2>Sua semana</h2>'+cab+'</div><div class="sem-nav"><button class="b s" data-semoff="-1"'+(SEM_OFF<=-8?" disabled":"")+'>‹ Anterior</button><span>'+br(ini).slice(0,5)+' a '+br(addDias(ini,6)).slice(0,5)+'</span><button class="b s" data-semoff="1"'+(SEM_OFF>=8?" disabled":"")+'>Próxima ›</button>'+(SEM_OFF?'<button class="b s p" data-semoff="0">Esta semana</button>':"")+'</div><div class="semana">'+(tem?h:'<p class="muted" style="grid-column:1/-1">Nada na agenda nesta semana.</p>')+'</div>'+(hjl.length?'<ul class="ag-lista" style="margin-top:10px">'+hjl.map(function(a){return agItem(a,true)}).join("")+'</ul>':"")+'</div>';
 }
 
 /* ---------- Cronograma com IA ---------- */
