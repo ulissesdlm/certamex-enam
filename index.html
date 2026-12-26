@@ -293,6 +293,10 @@ footer{max-width:1200px;margin:0 auto;padding:22px 28px 40px;font-size:12px;colo
 .mm-res{font-size:11px;font-weight:700;color:#FFD2B0;margin-top:4px;line-height:1.25}.hero .hitem .ht{font-size:clamp(20px,3.2vw,28px)}
 .sem-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-8px 0 12px}.sem-nav span{font:900 13px var(--font);color:var(--navy);letter-spacing:.04em}.ag-dia .it[data-abrir],.ag-dia .it[data-sim]{cursor:pointer}.ag-dia .it[data-abrir]:hover{text-decoration:underline}.ag-lista .lk b{text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px}
 .reg-it{border-top:1px solid var(--line);padding:14px 0 6px}.reg-cab{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;margin-bottom:8px}.reg-cab .muted{font-size:13px}
+.tec-mapa{border:2px solid var(--navy);padding:14px 16px;margin:12px 0 16px;background:#fff}.tec-mapa .tec-cab{font:900 13px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--navy);margin-bottom:6px}.tec-mapa .tec-cab span{color:var(--red);font-weight:700;margin-left:6px}.tec-mapa ol{margin:6px 0 0 20px;padding:0}.tec-mapa li{margin:3px 0}.tec-mapa li span{color:var(--muted,#555);font-size:14px}
+.rev-q{padding-left:22px}.rev-q li{margin:8px 0}.rev-q .rev-mostra{margin-left:6px;padding:2px 10px;font-size:12px;min-height:0}.rev-q .ra{display:block;margin-top:4px;padding:6px 10px;border-left:3px solid var(--ok,#2a7);background:rgba(0,0,0,.03)}.rev-q .ra[hidden]{display:none}
+.tec-sab{padding:4px 0}.tec-sab ul{padding-left:20px}.tec-sab li{margin:6px 0}.tec-cod input{flex:1;min-width:180px}
+
 </style>
 </head>
 <body>
@@ -663,6 +667,7 @@ function rPainel(){
   '<div class="stat"><div class="v">'+num(q)+'</div><div class="l">Questões'+(q?" · "+pct(ac/q)+" de acerto":"")+'</div></div>'+
   '<div class="stat"><div class="v">'+num(min/60,1)+'h</div><div class="l">Estudadas no total</div></div></div>';
   h+=blocoSemana(hj);
+  h+=desafioSabado(hj);
   var mdd=mapasDoDia(hj);if(mdd.hoje.length)h+=bloco("Mapas mentais de hoje","",mdd.hoje.map(function(x){return pecaMapa(x,"Mapa de hoje")}).join(""));if(mdd.fav.length)h+=bloco("Mapas favoritos","",mdd.fav.map(function(x){return pecaMapa(x,"Favorito")}).join(""));
   if(pend.length)h+=bloco("Revisões para hoje",'<button class="seta" data-ir="estudar" data-filtro-ini="rev">Ver todas</button>',pend.map(function(p){var m=matPor(p.s.mat),tp=topPor(m,p.s.top);if(!m)return"";return peca(m,tp||{num:"",texto:p.s.assunto||""},(p.r.i+1)+"ª revisão","",p.s.id+"|"+p.r.i,"Estudado em "+br(p.s.data))}).join(""));
   var prox=[];S.sessoes.forEach(function(s){var r=proxRev(s);if(r&&r.data>hj&&r.data<=addDias(hj,7))prox.push({s:s,r:r})});prox.sort(function(a,b){return a.r.data<b.r.data?-1:1});
@@ -1179,11 +1184,11 @@ document.addEventListener("click",function(ev){var b=ev.target&&ev.target.closes
 document.addEventListener("click",function(ev){var b=ev.target&&ev.target.closest&&ev.target.closest("[data-pomo-reg]");if(!b)return;ev.stopPropagation();ev.preventDefault();var pp=$("pPainel");if(pp)pp.hidden=true;if(typeof fechar==="function")fechar();ir("registro")},true);
 /* ---------- Janela do assunto ---------- */
 var J=null,QZ=null,VOZ={partes:[],i:0,ativo:false};
-var ABAS=[["material","Material"],["quiz","Quiz"],["flash","Flashcards"],["mapa","Mapa mental"],["aula","Aula em áudio"]];
+var ABAS=[["material","Material"],["revisao","Revisão"],["quiz","Quiz"],["flash","Flashcards"],["mapa","Mapa mental"],["aula","Aula em áudio"]];
 function abrir(mid,tid,sid,ri,aba){
   var m=matPor(mid);if(!m)return;var tp=topPor(m,tid),s=sid?S.sessoes.filter(function(x){return x.id===sid})[0]:null;
   pararVoz();QZ=null;
-  J={m:m,tp:tp||{id:"m-"+m.id,num:"",texto:(s&&s.assunto)||m.nome,sub:[]},real:!!tp,s:s,ri:ri,aba:(aba==="links"?"flash":aba)||"material"};
+  J={m:m,tp:tp||{id:"m-"+m.id,num:"",texto:(s&&s.assunto)||m.nome,sub:[]},real:!!tp,s:s,ri:ri,aba:(aba==="links"?"flash":aba)||(ri!=null&&ri!==""&&tp?"revisao":"material")};
   var v=tp?vezes(tp):0,u=tp?ultimo(tp):"";
   var h='<div class="folha-topo" style="'+cor(m)+'"><button class="fechar" data-fechar="1" aria-label="Fechar">×</button><div class="m">'+esc(m.nome)+(tp&&tp.num?" · assunto "+esc(tp.num):"")+'</div><h2 class="tt">'+(tp?titHtml(tp):esc(J.tp.texto))+'</h2>'+(tp&&tp.texto&&tp.texto.length>70?'<details class="tt-ed"><summary>Texto completo do edital</summary><p>'+esc(tp.texto)+'</p></details>':"");
   if(tp&&tp.sub&&tp.sub.length)h+='<div style="font-size:13px;opacity:.8;margin-top:8px">'+esc(tp.sub.join(" · "))+'</div>';
@@ -1303,7 +1308,7 @@ function rAba(){
     if(!tem&&!x)h=impMatHtml(false)+semChave("material");
     else{h+=notaArqs("material")+botaoGerar("material","Gerar material",!!x)+impMatHtml(!!x);
       h+=x?'<div class="row" style="margin:12px 0"><button class="b p" data-copmat="1">Copiar o material inteiro</button>'+fzBtns()+'</div>'+(x.v!==2&&!x.importado&&!x.pronto?'<div class="aviso">Este material foi feito na versão antiga, mais rasa. Toque em Gerar de novo para a versão aprofundada.</div>':'')+(x.pronto?'<div class="aviso" style="border-left-color:var(--ok)">Material pronto do CERTAMEX, escrito a partir da lei, das súmulas e da jurisprudência, com as questões do ENAM 2026.1 sobre o assunto. Confira o texto atualizado da lei antes de decorar.</div><div class="texto-ia">'+md(x.txt)+'</div>':x.importado?'<div class="aviso" style="border-left-color:var(--ok)">Material importado por você em '+br(x.em)+(x.fonte?' ('+esc(x.fonte)+')':'')+'. O painel mostra o texto como veio, sem cortar nada.</div><div class="texto-ia">'+md(x.txt)+'</div>':'<div class="aviso">Gerado por inteligência artificial em '+br(x.em)+'. Pode ter erros: confira a lei e a jurisprudência nos links oficiais antes de decorar.</div><div class="texto-ia">'+md(limpaMat(x.txt,x.arqs&&x.arqs.length))+'</div>'):'<p class="muted">A IA escreve um resumo denso, no nível de prova difícil. Lei seca, jurisprudência e autores só entram quando existem de verdade no assunto.</p>';
-      var xr=iaLe(tid,"revisao");h+='<h4 style="margin-top:22px">Revisão rápida de uma página</h4>'+(xr?'<div class="row" style="margin-bottom:6px"><button class="b" data-gerar="revisao">Gerar de novo</button><button class="b" data-coprev="1">Copiar a revisão</button></div><div class="aviso">Gerada por inteligência artificial em '+br(xr.em)+'. Confira as pegadinhas antes de decorar.</div><div class="texto-ia">'+md(limpaMat(xr.txt,false))+'</div>':'<p class="muted">Fatos essenciais em uma linha, pegadinhas com o porquê e um autoteste de certo ou errado, para ler em 2 a 3 minutos'+(x?", feita a partir do material acima":"")+'.</p><div class="row"><button class="b p" data-gerar="revisao">Gerar revisão rápida</button></div>');h+='<h4 style="margin-top:22px">Estudo nas fontes</h4>'+links(J.m,J.tp);}
+      var xr=iaLe(tid,"revisao");if(false)h+='<h4 style="margin-top:22px">Revisão rápida de uma página</h4>'+(xr?'<div class="row" style="margin-bottom:6px"><button class="b" data-gerar="revisao">Gerar de novo</button><button class="b" data-coprev="1">Copiar a revisão</button></div><div class="aviso">Gerada por inteligência artificial em '+br(xr.em)+'. Confira as pegadinhas antes de decorar.</div><div class="texto-ia">'+md(limpaMat(xr.txt,false))+'</div>':'<p class="muted">Fatos essenciais em uma linha, pegadinhas com o porquê e um autoteste de certo ou errado, para ler em 2 a 3 minutos'+(x?", feita a partir do material acima":"")+'.</p><div class="row"><button class="b p" data-gerar="revisao">Gerar revisão rápida</button></div>');h+='<h4 style="margin-top:22px">Estudo nas fontes</h4>'+links(J.m,J.tp);}
   }else if(J.aba==="quiz"){
     x=iaLe(tid,"quiz");
     if(!tem&&!x)h=impQzHtml(false)+semChave("quiz");
@@ -1416,7 +1421,7 @@ function montaQuiz(j,tid,tipo,mats,provas,diz,avisaCorte){
   return passo1().then(passo2).then(passo3);
 }
 function gerar(tipo){
-  if(!J)return;if(!temIA()){var cc0=$("jCorpo");if(cc0&&!$("semIAav"))cc0.insertAdjacentHTML("afterbegin",'<div class="aviso" id="semIAav">Para gerar com IA, cole uma chave grátis do Groq em Ajustes. O passo a passo está no fim do Painel. O material e as questões que já estão aqui continuam valendo.</div>');return}var j=J,tid=j.tp.id,c=$("jCorpo"),aba=tipo==="ineditas"?"quiz":tipo==="revisao"?"material":tipo,mid=j.m.id;
+  if(!J)return;if(!temIA()){var cc0=$("jCorpo");if(cc0&&!$("semIAav"))cc0.insertAdjacentHTML("afterbegin",'<div class="aviso" id="semIAav">Para gerar com IA, cole uma chave grátis do Groq em Ajustes. O passo a passo está no fim do Painel. O material e as questões que já estão aqui continuam valendo.</div>');return}var j=J,tid=j.tp.id,c=$("jCorpo"),aba=tipo==="ineditas"?"quiz":tipo==="revisao"?"revisao":tipo,mid=j.m.id;
   var falha=function(e){var msg=e instanceof SyntaxError?(e.message==="lista vazia"?"A IA devolveu a lista de questões vazia. Tente de novo; se repetir, cadastre a chave de outra IA como reserva em Configurar IA.":"A resposta veio num formato que não consegui ler. Tente de novo."):e.message;if(J===j&&J.aba===aba){rAba();var cc=$("jCorpo");if(cc)cc.insertAdjacentHTML("afterbegin",'<div class="aviso" style="border-color:var(--red);color:var(--ink)">'+esc(msg)+'</div>')}};
   var pronto=function(){if(J===j&&J.aba===aba)rAba()};
   var diz=function(t){if(J===j&&J.aba===aba){var cc=$("jCorpo");if(cc)cc.innerHTML='<div class="carrega">'+t+'</div>'}};
@@ -2501,6 +2506,89 @@ function gateEntrar(){if(gateOcupado)return;var i=document.getElementById("gateC
   .catch(function(e){diz(e.message==="nao"?"Não achei esse código, ou ele foi cancelado. Confira as letras e tente de novo.":e.message==="outro"?"Esse código é do pacote dos dias 16 a 30. Primeiro entre com o código de acesso.":e.message==="formato"?"O conteúdo veio num formato que esta versão não entende. Avise quem te mandou o link.":"Não consegui conferir agora. Confira a internet e tente de novo.")})
   .then(function(){gateOcupado=false})}
 if(!gateOk())gateMostra();
+
+/* Técnicas de estudo: mapa antes do texto, revisão de livro fechado, escrita com as próprias palavras e desafio em voz alta */
+(function(){
+var _matPrompt=PROMPT.material;
+PROMPT.material=function(m,tp){return _matPrompt.apply(this,arguments)+"\n\nCOMECE o material por uma seção \"## Mapa do assunto\" com: uma linha \"**Ideia central:** ...\" (uma frase) e uma lista de 3 a 5 itens no formato \"- **Nome do bloco:** o que ele cobre, em uma linha\". Os blocos devem ser as seções seguintes do material, na mesma ordem. Depois siga o restante do formato."};
+PROMPT.revisao=function(m,tp){var mt=iaLe(tp.id,"material"),jur=ehJuridica(m,tp);
+  return"Você é professor de cursinho para concursos de alto nível no Brasil. Escreva uma REVISÃO DE LIVRO FECHADO: o aluno tenta lembrar sozinho antes de ver a resposta, porque recuperar com esforço fixa mais do que reler.\n"+ctxTxt(m,tp)+"\n\nFORMATO, nesta ordem e sem nenhuma outra seção:\n## Perguntas de livro fechado\n5 perguntas diretas sobre o que mais cai, uma por linha, no formato: - Pergunta? → resposta curta e exata.\n## Fatos essenciais\n6 a 8 itens, uma linha cada.\n## Pegadinhas\n3 a 5 itens no formato **Item errado:** ... → **Por quê:** ... O item errado tem de ser de fato errado: confira antes de escrever.\n## Desafio em voz alta\nUma linha: \"Explique em 60 segundos, sem olhar: ...\" com o que o aluno deve conseguir explicar. Depois 2 itens no formato - **Objeção:** pergunta difícil que um examinador faria → **Resposta:** em uma linha.\n\nREGRAS\n- No máximo 450 palavras.\n- Não invente lei, artigo, súmula, julgado, autor ou citação; "+(jur?"cite dispositivo ou súmula só quando tiver certeza do número.":"matéria não jurídica: não cite lei nem tribunal, salvo norma que trate do próprio assunto.")+"\n- Não atribua posição a banca, não cite páginas e não escreva seção vazia.\n"+(mt&&mt.txt?"\nUse como base o material abaixo, mas corrija o que estiver errado:\n=== MATERIAL ===\n"+String(mt.txt).slice(0,12000)+"\n=== FIM ===\n":"")+"\nResponda em português do Brasil."};
+
+function corta(t,n){t=String(t||"").replace(/\*\*/g,"").replace(/\s+/g," ").trim();if(t.length<=n)return t;var c=t.slice(0,n),i=c.lastIndexOf(" ");return(i>n*0.6?c.slice(0,i):c)+"…"}
+function secoes(txt){var out=[],cur=null,tit="";String(txt||"").replace(/\r/g,"").split("\n").forEach(function(l){var t=l.trim();var h=/^(#{1,3})\s+(.*)$/.exec(t);if(h){if(h[1]==="#"&&!tit){tit=h[2];return}cur={h:h[2].replace(/\*\*/g,"").trim(),linhas:[]};out.push(cur);return}if(!cur){if(t){cur={h:"",linhas:[]};out.push(cur)}else return}cur.linhas.push(l)});return{tit:tit,s:out}}
+function termos(linhas,n){var r=[];linhas.forEach(function(l){var m=/^\s*[-*•]\s+\*\*([^*]{2,80}?)[:.]?\*\*/.exec(l);if(m&&r.length<n)r.push(m[1].replace(/[:.]\s*$/,""))});return r}
+window.mapaDe=function(txt){var p=secoes(txt),ideia="",blocos=[];
+  p.s.forEach(function(s){if(/mapa do assunto/i.test(s.h))return;if(!ideia){var par=s.linhas.filter(function(l){var t=l.trim();return t&&!/^[-*•|]/.test(t)})[0];if(par)ideia=corta(par,240)}
+    if(!s.h||/para revisar|revis[aã]o r[aá]pida|em 1 minuto/i.test(s.h))return;blocos.push({h:s.h,t:termos(s.linhas,4)})});
+  return{tit:p.tit,ideia:ideia,blocos:blocos.slice(0,6),revisar:(p.s.filter(function(s){return/para revisar|em 1 minuto/i.test(s.h)})[0]||null)}};
+function mapaHtml(x){var mp=mapaDe(x.txt);if(!mp.blocos.length)return"";
+  return'<div class="tec-mapa"><div class="tec-cab">Mapa do assunto <span>leia antes do texto</span></div>'+(mp.ideia?'<p><b>Foco:</b> '+esc(mp.ideia)+'</p>':"")+'<ol>'+mp.blocos.map(function(b){return'<li><b>'+esc(b.h)+'</b>'+(b.t.length?'<span> · '+esc(b.t.join(" · "))+'</span>':"")+'</li>'}).join("")+'</ol><p class="muted" style="font-size:13px;margin:6px 0 0">Leia o texto como quem vai ter de explicar o assunto para alguém depois.</p></div>'}
+var ESCK=KEY+".escrita";function escLe(){try{return JSON.parse(localStorage.getItem(ESCK)||"{}")||{}}catch(e){return{}}}
+function escGuarda(tid,t){var o=escLe();o[tid]=String(t||"").slice(0,4000);try{localStorage.setItem(ESCK,JSON.stringify(o))}catch(e){}}
+function escHtml(tid){var v=escLe()[tid]||"";return'<div class="tec-esc"><h4 style="margin-top:22px">Escreva com as suas palavras</h4><p class="muted" style="font-size:14px">Sem olhar o texto acima: em até 5 linhas, qual é a ideia central e o que mais cai? Escrever do zero fixa mais do que reler. Depois confira.</p><textarea id="escTxt" rows="5" style="width:100%" placeholder="A ideia central é…">'+esc(v)+'</textarea><div class="row" style="margin-top:6px"><button class="b p" type="button" data-escconf="1">Conferir com o material</button></div><div id="escConf"></div></div>'}
+function escConfHtml(x){var mp=mapaDe(x.txt),h='<div class="aviso" style="border-left-color:var(--ok)"><b>Compare com o que você escreveu.</b> Releia só o que você esqueceu ou distorceu.</div>';
+  if(mp.revisar)h+='<div class="texto-ia">'+md(mp.revisar.linhas.join("\n"))+'</div>';
+  else h+='<ul>'+mp.blocos.map(function(b){return'<li><b>'+esc(b.h)+'</b>'+(b.t.length?': '+esc(b.t.join(", ")):"")+'</li>'}).join("")+'</ul>';return h}
+
+/* aba Revisão */
+function revSecHtml(s){var tipo=/livro fechado|perguntas/i.test(s.h)?"q":/autoteste/i.test(s.h)?"a":/desafio|voz alta/i.test(s.h)?"d":"";
+  var h=s.h?'<h4>'+esc(s.h)+'</h4>':"";
+  if(tipo==="q"||tipo==="a"){var lis=[],resto=[];s.linhas.forEach(function(l){var t=l.trim(),m;if(!/^[-*•]|^\d+[.)]/.test(t)){resto.push(l);return}t=t.replace(/^([-*•]|\d+[.)])\s+/,"");
+      if(tipo==="q"&&(m=/^(.*?)\s*(?:→|->)\s*(.+)$/.exec(t)))lis.push([m[1],m[2]]);else if(tipo==="a"&&(m=/^(.*?)\s*(\*\*\(?(?:Certo|Errado)\)?:?\*\*.*)$/i.exec(t)))lis.push([m[1],m[2]]);else lis.push([t,""])});
+    var md0=function(z){return md(z).replace(/^<p>|<\/p>$/g,"")};
+    return h+(resto.join("").trim()?md(resto.join("\n")):"")+'<ol class="rev-q">'+lis.map(function(p){return'<li><span class="rq">'+md0(p[0])+'</span>'+(p[1]?' <button class="b rev-mostra" type="button" data-revmostra="1">Mostrar</button><span class="ra" hidden>'+md0(p[1])+'</span>':"")+'</li>'}).join("")+'</ol>'}
+  if(tipo==="d")return h+md(s.linhas.join("\n"))+'<div class="row"><button class="b" type="button" data-revcrono="60">Cronômetro de 60 segundos</button></div>';
+  return h+md(s.linhas.join("\n"))}
+window.revHtml=function(txt){return secoes(limpaMat(txt,false)).s.map(revSecHtml).join("")};
+function revCodHtml(){if(!window.REV_COD)return"";return'<div class="tec-cod"><h4>Revisão pronta do ENAM</h4><p class="muted" style="font-size:14px">A revisão pronta dos assuntos do ENAM chega com o seu código. Digite o código de acesso (e, se já liberou, também o dos dias 16 a 30) para baixar. Precisa de internet só agora.</p><div class="row"><input id="revCod" placeholder="Código de 20 letras" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="b p" type="button" data-revcod="1">Baixar revisões</button></div><div id="revCodMsg" class="muted" aria-live="polite"></div></div>'}
+function rRev(){var tid=J.tp.id,x=iaLe(tid,"revisao"),tem=temIA(),h="";
+  h+='<p class="muted" style="font-size:14px;margin-top:0">Faça de livro fechado: tente responder cada pergunta antes de tocar em Mostrar. O esforço de lembrar é o que fixa. A agenda marca esta revisão 1, 7 e 30 dias depois do estudo.</p>';
+  if(x){h+='<div class="row" style="margin-bottom:6px">'+(tem?'<button class="b" data-gerar="revisao">Gerar de novo</button>':"")+'<button class="b" data-coprev="1">Copiar a revisão</button><button class="b" data-gem="revisao">Copiar prompt para sua IA</button></div>'+
+    (x.pronto?'<div class="aviso" style="border-left-color:var(--ok)">Revisão pronta do CERTAMEX, escrita a partir do material do assunto. Confira o texto atualizado da lei antes de decorar.</div>':x.importado?'<div class="aviso" style="border-left-color:var(--ok)">Revisão colada por você em '+br(x.em)+'.</div>':'<div class="aviso">Gerada por inteligência artificial em '+br(x.em)+'. Confira as pegadinhas antes de decorar.</div>')+
+    '<div class="texto-ia rev">'+revHtml(x.txt)+'</div>'}
+  else{h+=(tem?'<div class="row"><button class="b p" data-gerar="revisao">Gerar revisão</button><button class="b" data-gem="revisao">Copiar prompt para sua IA</button></div>':'<div class="row"><button class="b p" data-gem="revisao">Copiar prompt para sua IA</button></div>')+revCodHtml()}
+  h+='<details class="impmat" style="margin-top:14px"'+(x?"":"")+'><summary>Colar revisão pronta</summary><p class="muted" style="font-size:13px">Cole aqui a revisão que a sua IA devolveu.</p><textarea id="revImpTxt" rows="6" style="width:100%"></textarea><div class="row" style="margin-top:6px"><button class="b p" data-revimp="1">Usar a revisão colada</button></div></details>';
+  return h}
+var _rAba=rAba;
+rAba=function(){if(J&&J.aba==="revisao"&&!J.sim){var c=$("jCorpo");if(c){c.innerHTML=rRev();marcaAba()}return}_rAba.apply(this,arguments);
+  try{if(J&&J.aba==="material"){var c2=$("jCorpo"),x=iaLe(J.tp.id,"material"),ti=c2&&c2.querySelector(".texto-ia");
+    if(x&&x.txt&&ti){if(!/^#{1,3}\s*Mapa do assunto/im.test(x.txt)){var mh=mapaHtml(x);if(mh)ti.insertAdjacentHTML("beforebegin",mh)}ti.insertAdjacentHTML("afterend",escHtml(J.tp.id))}}}catch(e){}};
+function marcaAba(){Array.prototype.forEach.call(document.querySelectorAll(".folha-abas [data-aba]"),function(b){var on=b.getAttribute("data-aba")===J.aba;b.classList.toggle("on",on);b.setAttribute("aria-selected",on?"true":"false")})}
+var CRONO=null;
+document.addEventListener("input",function(ev){if(ev.target&&ev.target.id==="escTxt"&&J)escGuarda(J.tp.id,ev.target.value)});
+document.addEventListener("click",function(ev){var t=ev.target&&ev.target.closest?ev.target:null;if(!t)return;var b;
+  if((b=t.closest("[data-revmostra]"))){var a=b.nextElementSibling;if(a){a.hidden=!a.hidden;b.textContent=a.hidden?"Mostrar":"Esconder"}return}
+  if((b=t.closest("[data-escconf]"))&&J){var x=iaLe(J.tp.id,"material"),d=$("escConf");if(x&&d)d.innerHTML=escConfHtml(x);return}
+  if((b=t.closest("[data-revcrono]"))){var n=+b.getAttribute("data-revcrono")||60,rot=b.getAttribute("data-rot")||b.textContent;b.setAttribute("data-rot",rot);if(CRONO&&CRONO.b===b){clearInterval(CRONO.i);CRONO=null;b.textContent=rot;return}if(CRONO){clearInterval(CRONO.i);CRONO.b.textContent=CRONO.r}
+    var f=Date.now()+n*1000;CRONO={b:b,r:rot,i:setInterval(function(){var s=Math.max(0,Math.ceil((f-Date.now())/1000));b.textContent="Falta "+(s>=60?Math.floor(s/60)+" min "+(s%60)+" s":s+" s")+" (toque para parar)";if(!s){clearInterval(CRONO.i);CRONO=null;b.textContent=rot;toast("Tempo! Conferiu tudo o que precisava dizer?")}},250)};return}
+  if((b=t.closest("[data-revimp]"))&&J){var v=($("revImpTxt")||{}).value||"";if(v.trim().length<40){toast("Cole o texto da revisão antes.");return}iaGuarda(J.tp.id,"revisao",{txt:v.trim().slice(0,30000),em:hoje(),v:3,importado:true});rAba();toast("Revisão guardada.");return}
+  if((b=t.closest("[data-revcod]"))){var c=pacNorm(($("revCod")||{}).value),m=$("revCodMsg"),diz=function(s){if(m)m.textContent=s};if(c.length!==20){diz("O código tem 20 letras e números.");return}diz("Buscando…");
+    pacBusca(c).then(function(d){if(!d||d.v!==1)throw new Error("formato");var n=revAplica(d);salvar();if(J&&J.aba==="revisao")rAba();toast(n?n+" revisões prontas baixadas.":"Esse pacote ainda não tem revisões novas.")}).catch(function(e){diz(e.message==="nao"?"Não achei esse código, ou ele foi cancelado.":"Não consegui baixar agora. Confira a internet e tente de novo.")});return}
+},true);
+
+/* Desafio de sábado no Início */
+window.desafioSabado=function(hj){if(dow(hj)!==6)return"";var ini=addDias(hj,-6),vis={},it=[];
+  S.sessoes.forEach(function(s){if(s.data>=ini&&s.data<=hj&&s.top&&!vis[s.top]){var m=matPor(s.mat),tp=m&&topPor(m,s.top);if(tp){vis[s.top]=1;it.push({m:m,tp:tp})}}});
+  if(!it.length)return"";
+  var obj=function(tid){var x=iaLe(tid,"revisao");if(!x)return[];var s=secoes(x.txt).s.filter(function(z){return/desafio|voz alta/i.test(z.h)})[0];if(!s)return[];return s.linhas.map(function(l){var m=/\*\*Obje[cç][aã]o:?\*\*:?\s*(.*?)(?:\s*→.*)?$/i.exec(l);return m?m[1]:""}).filter(Boolean).slice(0,2)};
+  return'<div class="bloco"><div class="bloco-cab"><h2>Desafio de sábado</h2></div><div class="tec-sab"><p>Escolha 2 ou 3 assuntos da semana e explique cada um em voz alta, sem olhar, por 3 minutos, como se alguém cético estivesse ouvindo. Responda às objeções.</p><ul>'+it.slice(0,8).map(function(z){var o=obj(z.tp.id);return'<li><button class="lk" data-abrir="'+z.m.id+'|'+z.tp.id+'||" data-aba-ini="revisao"><b>'+esc(z.m.nome)+'</b> · '+esc(typeof titTxt==="function"?titTxt(z.tp):(z.tp.num?z.tp.num+". ":"")+z.tp.texto)+'</button>'+(o.length?'<br><span class="muted" style="font-size:13px">Objeções: '+o.map(esc).join(" · ")+'</span>':"")+'</li>'}).join("")+'</ul><div class="row"><button class="b p" type="button" data-revcrono="180">Cronômetro de 3 minutos</button></div></div></div>'};
+
+/* revisões prontas que chegam nos pacotes */
+window.revAplica=function(d){var tids={},n=0;S.materias.forEach(function(m){m.topicos.forEach(function(t){tids[t.id]=1})});
+  Object.keys((d&&d.revisoes)||{}).forEach(function(tid){var t=d.revisoes[tid];if(!tids[tid]||typeof t!=="string")return;var x=iaLe(tid,"revisao");if(x&&!x.pronto)return;iaGuarda(tid,"revisao",{txt:t.slice(0,30000),em:hoje(),v:3,pronto:true});n++});return n};
+})();
+
+/* Revisões prontas no pacote: guarda o código neste aparelho e baixa as revisões novas uma vez */
+window.REV_COD=true;
+(function(){var CODK=KEY+".codigos",REVV=KEY+".revv",REV_VER="1";
+  function cods(){try{return JSON.parse(localStorage.getItem(CODK)||"{}")||{}}catch(e){return{}}}
+  var _busca=pacBusca;pacBusca=function(c){return _busca(c).then(function(d){try{if(d&&typeof d.id==="string"){var o=cods();o[d.id]=c;localStorage.setItem(CODK,JSON.stringify(o))}}catch(e){}return d})};
+  var _ga=gateAplica;gateAplica=function(d){var r=_ga(d);revAplica(d);try{localStorage.setItem(REVV,REV_VER)}catch(e){}return r};
+  var _pa=pacAplica;pacAplica=function(d){var r=_pa(d);revAplica(d);salvar();return r};
+  function atualiza(){try{if(!gateOk()||localStorage.getItem(REVV)===REV_VER)return}catch(e){return}var o=cods(),ks=Object.keys(o);if(!ks.length)return;
+    Promise.all(ks.map(function(k){return _busca(o[k]).then(function(d){return d&&d.v===1?revAplica(d):0}).catch(function(){return-1})})).then(function(ns){if(ns.indexOf(-1)>=0)return;try{localStorage.setItem(REVV,REV_VER)}catch(e){}salvar();var n=ns.reduce(function(a,b){return a+b},0);if(n){tudo();toast(n+" revisões prontas do ENAM chegaram. Elas ficam na aba Revisão de cada assunto.")}})}
+  setTimeout(atualiza,1500);
+})();
 
 tudo();
 arqLista().then(rMateriais);
