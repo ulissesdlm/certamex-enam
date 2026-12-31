@@ -2456,6 +2456,7 @@ function sementeIA(){Object.keys(ENAM_MAT).forEach(function(tid){if(!iaLe(tid,"m
   Object.keys(ENAM_REV).forEach(function(tid){if(!iaLe(tid,"revisao"))iaGuarda(tid,"revisao",{txt:ENAM_REV[tid],em:hoje(),v:3,pronto:true})});
   Object.keys(ENAM_QZ).forEach(function(tid){if(!iaLe(tid,"quiz"))iaGuarda(tid,"quiz",{qs:ENAM_QZ[tid],reais:true,busca:[],motivo:"",notas:[],em:hoje(),v:2,desc:[],resp:[]})})}
 var ENAM_NOVO=false;
+try{var _raw=localStorage.getItem(IAC);if(_raw&&_raw.length>150000)localStorage.setItem(IAC,JSON.stringify(iaEnxuga(iaHidrata(JSON.parse(_raw)))))}catch(e){try{localStorage.removeItem(IAC)}catch(z){}}
 try{if(!S.materias.length&&!S.sessoes.length&&!localStorage.getItem(KEY+".semeado2")){S=sementeEnam();sementeIA();localStorage.setItem(KEY+".semeado2","1");salvar();ENAM_NOVO=true}}catch(e){}
 
 
