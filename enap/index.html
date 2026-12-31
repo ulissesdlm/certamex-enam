@@ -2770,14 +2770,18 @@ function aplica(B){APLICANDO=true;try{Object.keys(B.ls).forEach(function(k){if(B
     if(o.imp)Object.keys(o.imp).forEach(function(tp){if(!e[tp]||e[tp].importado)e[tp]=o.imp[tp]});
     if(o.resp&&!e.quiz&&typeof ENAM_QZ!=="undefined"&&ENAM_QZ[t])e.quiz={qsEmb:1,v:2,reais:true,busca:[],motivo:"",notas:[],desc:[],resp:[]};if(o.resp&&e.quiz){e.quiz.resp=o.resp.slice(0,(e.quiz.qs||[]).length||o.resp.length);e.quiz.desc=o.desc.slice(0,e.quiz.resp.length)}});
   _set.call(localStorage,IAC,JSON.stringify(c));var m=meta();m.em=B.em;metaPoe(m)}catch(e){console.log("sync aplica",e)}APLICANDO=false}
+function limpaLocal(uid){var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(typeof k==="string"&&k.indexOf(PFX)===0&&k!==IAK)ks.push(k)}
+  APLICANDO=true;ks.forEach(function(k){try{_rem.call(localStorage,k)}catch(e){}});APLICANDO=false;if(uid)metaPoe({uid:uid,em:0})}
 function igual(a,b){return JSON.stringify(a.ls)===JSON.stringify(b.ls)&&JSON.stringify(a.ia)===JSON.stringify(b.ia)}
 function envia(){if(!OK||!USER)return Promise.resolve();clearTimeout(TIMER);TIMER=null;var B=coleta();ESTADO="enviando";barra();
   return SB.from("certamex_progresso_usuario").upsert({user_id:USER.id,painel:PAINEL,dados:B,atualizado:new Date().toISOString()},{onConflict:"user_id,painel"})
   .then(function(r){if(r.error)throw r.error;ULT=new Date();ESTADO="ok";barra()}).catch(function(e){ESTADO="erro";barra();console.log("sync envia",e)})}
 function agenda(){if(!OK)return;clearTimeout(TIMER);TIMER=setTimeout(envia,4000);ESTADO="pendente";barra()}
 function puxa(){return SB.from("certamex_progresso_usuario").select("dados,atualizado").eq("user_id",USER.id).eq("painel",PAINEL).maybeSingle().then(function(r){if(r.error)throw r.error;return r.data})}
-function comeca(){return SB.rpc("certamex_entrar").then(function(r){if(r.error)throw r.error;var d=r.data||{};
-    if(!d.ok){ESTADO=d.erro==="nao_autorizado"?"negado":"erro";barra();return}
+function comeca(){var m0=meta();
+  if(m0.uid&&m0.uid!==USER.id){limpaLocal(USER.id);location.reload();return Promise.resolve()}
+  if(!m0.uid){m0.uid=USER.id;metaPoe(m0)}
+  return Promise.resolve().then(function(){
     OK=true;return puxa().then(function(row){var L=coleta();
       if(!row||!row.dados){return envia()}
       var R=row.dados;R.em=R.em||0;var M=temProgresso(L)?mescla(L,R):R;
@@ -2788,14 +2792,14 @@ function comeca(){return SB.rpc("certamex_entrar").then(function(r){if(r.error)t
 function hhmm(d){return d?pad(d.getHours())+":"+pad(d.getMinutes()):""}
 function barra(){var b=document.getElementById("syncBar");if(!b){b=document.createElement("div");b.id="syncBar";document.body.appendChild(b)}
   var h;if(!SB)h='<span>Progresso só neste navegador (sem conexão com a nuvem).</span>';
-  else if(!USER)h='<span>Seu progresso fica só neste navegador.</span><button class="b p s" id="syncEntrar">Entrar com Google</button>';
+  else if(!USER)h='<span>Entre com sua conta Google para salvar seu progresso em qualquer aparelho. Guardamos só seu e-mail e seu progresso.</span><button class="b p s" id="syncEntrar">Entrar com Google</button>';
   else if(ESTADO==="negado")h='<span>Esta conta Google não tem acesso a este painel.</span><button class="b s" id="syncSair">Sair</button>';
   else if(ESTADO==="erro")h='<span>Não consegui salvar na nuvem agora. Seu progresso continua neste navegador.</span><button class="b s" id="syncDenovo">Tentar de novo</button>';
   else h='<span>'+(ESTADO==="ok"?"Progresso salvo na nuvem"+(ULT?" às "+hhmm(ULT):""):ESTADO==="pendente"||ESTADO==="enviando"?"Salvando na nuvem…":"Conectando…")+' · '+esc(USER.email||"")+'</span><button class="b s" id="syncSair">Sair</button>';
   b.innerHTML=h}
 document.addEventListener("click",function(ev){var t=ev.target&&ev.target.closest&&ev.target.closest("#syncEntrar,#syncSair,#syncDenovo");if(!t)return;
   if(t.id==="syncEntrar")SB.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});
-  else if(t.id==="syncSair"){var p=OK?envia():Promise.resolve();p.then(function(){return SB.auth.signOut()}).then(function(){USER=null;OK=false;ESTADO="off";barra()})}
+  else if(t.id==="syncSair"){var p=OK?envia():Promise.resolve();p.then(function(){return SB.auth.signOut({scope:"local"})}).then(function(){USER=null;OK=false;ESTADO="off";limpaLocal(null);location.reload()})}
   else if(t.id==="syncDenovo"){ESTADO="conectando";barra();(OK?envia():comeca())}});
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden"&&TIMER)envia()});
 function inicia(){if(!window.supabase||!window.supabase.createClient){barra();return}
