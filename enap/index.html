@@ -2702,7 +2702,7 @@ function hier(txt){var L=String(txt||"").replace(/\r/g,"").split("\n"),o={tit:""
     if(!sub&&top&&!top.abre)top.abre=fcSemMd(fcLimpa(t))});
   o.tops=o.tops.filter(function(x){return x.h&&x.subs.length});return o}
 /* Mapa do assunto acima do texto, com a hierarquia */
-mapaHtml=function(x){var e=hier(x.txt);if(!e.tops.length)return"";
+if(typeof mapaHtml==="function")mapaHtml=function(x){var e=hier(x.txt);if(!e.tops.length)return"";
   return'<div class="tec-mapa"><div class="tec-cab">Mapa do assunto <span>leia antes do texto</span></div>'+(e.ideia?'<p><b>Foco:</b> '+esc(e.ideia)+'</p>':"")+'<ol class="mp-hier">'+e.tops.map(function(tp){return'<li><b>'+esc(tp.h.replace(/^\d+\.\s*/,""))+'</b><ol>'+tp.subs.map(function(s){return'<li>'+esc(s.h.replace(/^\d+(\.\d+)*\s*/,""))+'</li>'}).join("")+'</ol></li>'}).join("")+'</ol><p class="muted" style="font-size:13px;margin:6px 0 0">Leia o texto como quem vai ter de explicar o assunto para alguém depois.</p></div>'};
 /* mapas mentais: visão geral + um por tópico principal */
 function mmUm(m,tp,o){var met=Math.ceil(o.ramos.length/2),h='<div class="mm" id="'+o.id+'" style="--rows:'+Math.max(1,met)+'">';
